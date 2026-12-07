@@ -1,0 +1,8 @@
+{
+  "name": "homework-4",
+  "version": "1.0.0",
+  "private": true,
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
