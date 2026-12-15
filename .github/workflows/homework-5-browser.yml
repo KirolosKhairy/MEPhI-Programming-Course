@@ -1,0 +1,47 @@
+name: Homework 5 - Browser verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/homework-5-browser.yml"
+      - ".github/scripts/homework-5-browser.cjs"
+  workflow_dispatch:
+
+jobs:
+  browser-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: homework-5/package-lock.json
+      - name: Install homework dependencies
+        working-directory: homework-5
+        run: npm ci
+      - name: Verify production build
+        working-directory: homework-5
+        run: npm run build
+      - name: Install browser automation outside project
+        run: npm install --prefix /tmp/hw5-browser-check --no-save --no-audit --no-fund playwright
+      - name: Start Vite and run full browser suite
+        run: |
+          cd homework-5
+          npm run dev -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/hw5-vite.log 2>&1 &
+          for i in $(seq 1 50); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/ >/dev/null
+          cd ..
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)" node .github/scripts/homework-5-browser.cjs
+      - name: Save browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: homework-5-browser-screens
+          path: /tmp/homework-5-browser-screens/*.png
+          if-no-files-found: warn
